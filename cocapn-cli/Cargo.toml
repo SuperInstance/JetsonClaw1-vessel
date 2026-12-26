@@ -1,12 +1,16 @@
 [package]
+exclude = ["AGENT.md", "CLAUDE.md", "memory/", "target/", ".github/"]
 name = "cocapn-cli"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "Fleet CLI theme and output formatting — the Abyssal Terminal aesthetic"
-license = "MIT OR Apache-2.0"
+license = "MIT"
 repository = "https://github.com/SuperInstance/JetsonClaw1-vessel"
 keywords = ["cli", "terminal", "fleet", "formatting"]
 categories = ["command-line-interface"]
 authors = ["Forgemaster <forgemaster@cocapn.ai>"]
 
 [dependencies]
+
+# The repository root is not a Cargo workspace.
+[workspace]

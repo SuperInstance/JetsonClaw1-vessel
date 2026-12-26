@@ -2,11 +2,11 @@
 
 **Fleet CLI theme — The Abyssal Terminal aesthetic.**
 
-Consistent output formatting for Cocapn fleet tools. Dark background, cyan/magenta accents, amber warnings. Standardized `[TAG  ]` prefix format for agent-parseable output.
+Consistent output formatting for Cocapn fleet tools. Dark background, cyan tags and a set of colour constants. Standardized `[TAG  ]` prefix format for agent-parseable output.
 
 ## Output Format
 
-```
+```text
 [PLATO] ████████████████████ 100% | 12.4s
 [VALID] 0 hallucination markers | 5,447 tiles checked
 [ASK  ] 3 matches for "grammar engine" in 464 domains
@@ -22,22 +22,19 @@ println!("{} 5,447 tiles imported", tags::plato());
 println!("{} 0 hallucination markers", tags::valid());
 ```
 
-## Safe-TOPS/W Table
+## Tables and progress
 
 ```rust
-use cocapn_cli::safe_tops_w_table;
+use cocapn_cli::{comparison_table, progress, tags};
 
-println!("{}", safe_tops_w_table());
+let table = comparison_table(&["Tool", "Tiles"], &[vec!["plato".into(), "5447".into()]]);
+println!("{table}");
+println!("{}", progress(&tags::plato(), 3, 5, "importing"));
 ```
 
-Output:
-
-| Chip | Raw TOPS/W | Safe-TOPS/W |
-|------|-----------|-------------|
-| FLUX-LUCID | 24.0 | **20.17** |
-| Jetson Orin AGX | 5.7 | **0.00** |
-| Groq LPU | 21.4 | **0.00** |
+Version 0.1.0 had a `safe_tops_w_table` function with fixed ratings for named
+chips. No source or calculation backed the figures, so it was removed.
 
 ## License
 
-MIT OR Apache-2.0
+MIT

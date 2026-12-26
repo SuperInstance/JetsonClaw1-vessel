@@ -12,17 +12,25 @@ pub struct TideBar {
 
 impl TideBar {
     pub fn new(total: usize, label: &str) -> Self {
-        Self { total, current: 0, label: label.to_string() }
+        Self {
+            total,
+            current: 0,
+            label: label.to_string(),
+        }
     }
 
     pub fn update(&mut self, delta: usize, detail: &str) {
-        self.current = (self.current + delta).min(self.total);
-        let pct = if self.total > 0 { self.current * 100 / self.total } else { 100 };
-        let filled = pct / 5;
-        let empty = 20 - filled;
-        let bar: String = "▓".repeat(filled) + &"░".repeat(empty);
-        eprint!("\r[{}] {} {}/{} ({}%) | {}", 
-            self.label, bar, self.current, self.total, pct, detail);
+        self.current = self.current.saturating_add(delta).min(self.total);
+        let (bar, pct) = crate::theme::bar(self.current, self.total, "▓");
+        eprint!(
+            "\r[{}] {} {}/{} ({}%) | {}",
+            crate::theme::plain(&self.label),
+            bar,
+            self.current,
+            self.total,
+            pct,
+            crate::theme::plain(detail)
+        );
         io::stderr().flush().ok();
     }
 
