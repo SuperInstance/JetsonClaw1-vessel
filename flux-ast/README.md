@@ -2,7 +2,7 @@
 
 **Universal Constraint AST — single source of truth for constraint semantics.**
 
-Every downstream representation (GUARD DSL, FLUX-C bytecode, TLA+, Coq, SystemVerilog, Python) is GENERATED from this AST. Never hand-written and then "translated."
+The aim is that every downstream representation (GUARD DSL, FLUX-C bytecode, TLA+, Coq, SystemVerilog, Python) is generated from this tree. This crate is the tree and its queries; it contains no parser and no generators.
 
 ## Why This Exists
 
@@ -11,7 +11,7 @@ Without a universal AST, constraints expressed in different languages can diverg
 - TLA+ says `vel ≤ 300` but Coq says `vel < 301` — off-by-one between formal models
 - Python uses float, SystemVerilog uses fixed-point — test passes in simulation, fails on hardware
 
-The AST eliminates these by being the single source of truth.
+A shared AST is the place to prevent these: each generator would read the same definition. Those generators are not part of this crate.
 
 ## AST Node Types
 
@@ -47,11 +47,21 @@ let constraint = ConstraintNode::And(vec![
     }),
 ]);
 
-// All generators read from the same AST
+// Queries over the whole tree
 assert_eq!(constraint.leaf_count(), 2);
 assert_eq!(constraint.max_severity(), Severity::Hard);
 ```
 
+## Install
+
+```sh
+cargo add flux-ast
+```
+
+## Version history
+
+- **0.2.0** — see `CHANGELOG.md`; release dates: see crates.io.
+
 ## License
 
-MIT OR Apache-2.0
+MIT

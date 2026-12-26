@@ -1,0 +1,21 @@
+name: flux-ast
+on:
+  push:
+    branches: [ main, master ]
+    paths: [ 'flux-ast/**', '.github/workflows/flux-ast.yml' ]
+  pull_request:
+    paths: [ 'flux-ast/**', '.github/workflows/flux-ast.yml' ]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: flux-ast
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test

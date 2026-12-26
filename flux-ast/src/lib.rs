@@ -1,8 +1,16 @@
 //! flux-ast — Universal Constraint AST
 //!
-//! Single source of truth for constraint semantics. Every downstream representation
-//! (GUARD, FLUX-C, TLA+, Coq, SystemVerilog, Python) is GENERATED from this AST,
-//! never hand-written and then "translated."
+//! A tree of constraint definitions with a few queries over it. It holds the
+//! meaning of constraints in one place; it contains no parser and no code
+//! generators. `TemporalBoundNode`, `TemporalDelegateNode`, `DriftMonitorNode`
+//! and `Checkpoint` are plain records that are not yet `ConstraintNode`s.
+//!
+//! The queries work at any depth. The derived `Clone`, `Debug`, `PartialEq` and
+//! the destructor recurse, so very deep trees can exhaust the stack there.
+
+#[cfg(doctest)]
+#[doc = include_str!("../README.md")]
+struct ReadmeExamples;
 
 use std::fmt;
 
@@ -212,62 +220,70 @@ pub struct CoIterateNode {
 }
 
 impl ConstraintNode {
-    /// Count leaf constraints (non-combinator nodes)
+    /// This node and every node inside it, including delegated and co-iterated
+    /// constraints. Uses a heap stack, so depth does not overflow the call stack.
+    pub fn nodes(&self) -> impl Iterator<Item = &ConstraintNode> {
+        let mut stack = vec![self];
+        std::iter::from_fn(move || {
+            let node = stack.pop()?;
+            match node {
+                ConstraintNode::And(cs) | ConstraintNode::Or(cs) => stack.extend(cs),
+                ConstraintNode::CoIterate(c) => stack.extend(&c.constraints),
+                ConstraintNode::Delegate(d) => stack.push(&d.constraint),
+                ConstraintNode::Not(c) => stack.push(c),
+                ConstraintNode::Implies(a, b) => stack.extend([&**a, &**b]),
+                ConstraintNode::Bound(_)
+                | ConstraintNode::Delta(_)
+                | ConstraintNode::Relation(_)
+                | ConstraintNode::Confidence(_)
+                | ConstraintNode::Semantic(_) => {}
+            }
+            Some(node)
+        })
+    }
+
+    /// The severity of a primitive constraint, `None` for any other node.
+    fn severity(&self) -> Option<Severity> {
+        match self {
+            ConstraintNode::Bound(b) => Some(b.severity),
+            ConstraintNode::Delta(d) => Some(d.severity),
+            ConstraintNode::Relation(r) => Some(r.severity),
+            ConstraintNode::Confidence(c) => Some(c.severity),
+            ConstraintNode::Semantic(s) => Some(s.severity),
+            _ => None,
+        }
+    }
+
+    /// Count the primitive constraints anywhere in the tree.
     pub fn leaf_count(&self) -> usize {
-        match self {
-            ConstraintNode::And(cs) | ConstraintNode::Or(cs) => {
-                cs.iter().map(|c| c.leaf_count()).sum()
-            }
-            ConstraintNode::Not(c) => c.leaf_count(),
-            ConstraintNode::Implies(a, b) => a.leaf_count() + b.leaf_count(),
-            ConstraintNode::CoIterate { .. } => 0, // meta-node
-            _ => 1,
-        }
+        self.nodes().filter(|n| n.severity().is_some()).count()
     }
 
-    /// Get maximum severity of any node in the tree
+    /// The strongest severity anywhere in the tree (Hard over Soft over
+    /// Default). `Default` if there are no primitive constraints.
     pub fn max_severity(&self) -> Severity {
-        match self {
-            ConstraintNode::Bound(b) => b.severity,
-            ConstraintNode::Delta(d) => d.severity,
-            ConstraintNode::Relation(r) => r.severity,
-            ConstraintNode::Confidence(c) => c.severity,
-            ConstraintNode::Semantic(s) => s.severity,
-            ConstraintNode::And(cs) | ConstraintNode::Or(cs) => cs
-                .iter()
-                .map(|c| c.max_severity())
-                .max_by_key(|s| match s {
-                    Severity::Hard => 2,
-                    Severity::Soft => 1,
-                    Severity::Default => 0,
-                })
-                .unwrap_or(Severity::Default),
-            ConstraintNode::Not(c) => c.max_severity(),
-            ConstraintNode::Implies(a, b) => {
-                let sa = a.max_severity();
-                let sb = b.max_severity();
-                match (sa, sb) {
-                    (Severity::Hard, _) | (_, Severity::Hard) => Severity::Hard,
-                    (Severity::Soft, _) | (_, Severity::Soft) => Severity::Soft,
-                    _ => Severity::Default,
-                }
-            }
-            _ => Severity::Default,
-        }
+        self.nodes()
+            .filter_map(ConstraintNode::severity)
+            .max_by_key(|s| match s {
+                Severity::Hard => 2,
+                Severity::Soft => 1,
+                Severity::Default => 0,
+            })
+            .unwrap_or(Severity::Default)
     }
 
-    /// Check if this node involves remote agents (multi-agent constraint)
+    /// Whether the tree delegates, co-iterates or names another agent's signal.
     pub fn is_distributed(&self) -> bool {
-        match self {
+        let remote = |s: &SignalRef| s.agent.is_some();
+        self.nodes().any(|n| match n {
             ConstraintNode::Delegate(_) | ConstraintNode::CoIterate(_) => true,
-            ConstraintNode::And(cs) | ConstraintNode::Or(cs) => {
-                cs.iter().any(|c| c.is_distributed())
-            }
-            ConstraintNode::Not(c) => c.is_distributed(),
-            ConstraintNode::Implies(a, b) => a.is_distributed() || b.is_distributed(),
-            ConstraintNode::Relation(r) => r.signal_a.agent.is_some() || r.signal_b.agent.is_some(),
+            ConstraintNode::Bound(b) => remote(&b.signal),
+            ConstraintNode::Delta(d) => remote(&d.signal),
+            ConstraintNode::Relation(r) => remote(&r.signal_a) || remote(&r.signal_b),
+            ConstraintNode::Confidence(c) => remote(&c.signal),
+            ConstraintNode::Semantic(s) => remote(&s.signal),
             _ => false,
-        }
+        })
     }
 }
 
@@ -422,17 +438,13 @@ pub struct DriftMonitorNode {
 }
 
 impl ConstraintNode {
-    /// Check if this node has temporal semantics (deadlines, checkpoints, watches)
+    /// Whether the tree holds a rate-of-change constraint or a delegation that
+    /// does not block for its result.
     pub fn has_temporal(&self) -> bool {
-        match self {
-            ConstraintNode::Delegate(d) => matches!(
-                d.protocol,
-                DelegateProtocol::Async | DelegateProtocol::CoIterate
-            ),
-            ConstraintNode::And(cs) | ConstraintNode::Or(cs) => cs.iter().any(|c| c.has_temporal()),
-            ConstraintNode::Not(c) => c.has_temporal(),
-            ConstraintNode::Implies(a, b) => a.has_temporal() || b.has_temporal(),
+        self.nodes().any(|n| match n {
+            ConstraintNode::Delta(_) => true,
+            ConstraintNode::Delegate(d) => d.protocol != DelegateProtocol::Sync,
             _ => false,
-        }
+        })
     }
 }
