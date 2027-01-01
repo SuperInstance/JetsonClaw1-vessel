@@ -1,11 +1,14 @@
 [package]
 name = "flux-ast"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
-license = "MIT OR Apache-2.0"
-description = "Universal Constraint AST — single source of truth for constraint semantics across all representations"
+license = "MIT"
+description = "Constraint AST: types for constraint trees and queries over them (no parser or code generators)"
 repository = "https://github.com/SuperInstance/JetsonClaw1-vessel"
 keywords = ["ast", "constraint", "safety", "flux", "formal"]
 categories = ["compilers", "science"]
 authors = ["Forgemaster <forgemaster@cocapn.ai>"]
 readme = "README.md"
+
+# A workspace of its own: the repository root is not a buildable package.
+[workspace]
