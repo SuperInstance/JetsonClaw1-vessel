@@ -471,7 +471,7 @@ try:
         if np.sum(mask) > 0:
             actual_means.append(returns[mask].mean(axis=0))
         else:
-            actual_means.append(np.zeros(n_assets))
+            actual_means.append(np.zeros(returns.shape[1]))
     
     # Match HMM states to actual regimes (Hungarian-style: by return similarity)
     # For each HMM state, find the closest actual regime

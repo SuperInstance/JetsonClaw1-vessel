@@ -64,7 +64,7 @@ for model, provider in [
     call_fn = call_groq if provider == "groq" else call_deepinfra
     for temp in [0.3, 1.0]:
         msgs = [{"role": "user", "content": f"Expand this compressed knowledge tile into a complete technical document: {TILE}"}]
-    content, tokens = call_fn(model, msgs, temperature=temp)
+        content, tokens = call_fn(model, msgs, temperature=temp)
         s = score(content)
         elapsed = "?"
         line = f"  {model:50s} t={temp} score={s}/10 tokens={tokens} chars={len(content)}"

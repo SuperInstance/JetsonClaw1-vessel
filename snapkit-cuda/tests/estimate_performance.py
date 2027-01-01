@@ -10,6 +10,7 @@ Computes:
 """
 
 import math
+import os
 
 # ======================================================================
 # RTX 4050 / Ada Architecture Parameters

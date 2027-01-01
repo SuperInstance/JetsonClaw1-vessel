@@ -80,7 +80,7 @@ TICK_INTERVAL = 2.0  # seconds between physics updates
 
 async def telemetry_broadcaster():
     """Broadcast physics data to all connected clients."""
-    global current_depth
+    global current_depth, connected_clients
     
     while True:
         if connected_clients:

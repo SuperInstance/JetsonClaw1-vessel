@@ -753,8 +753,8 @@ def _emit_riscv_range(lines, rc):
         if rc.hi < 4096:
             lines.append(f'    li      a1, {rc.hi}')
         else:
-            lines.append(f'    lui     a1, %hi({constraint.hi})')
-            lines.append(f'    addi    a1, a1, %lo({constraint.hi})')
+            lines.append(f'    lui     a1, %hi({rc.hi})')
+            lines.append(f'    addi    a1, a1, %lo({rc.hi})')
         lines.append(f'    sltu    a0, a1, a0      # a0 = (hi < val) ? 1 : 0')
         lines.append(f'    xori    a0, a0, 1       # invert: a0 = (val <= hi) ? 1 : 0')
         lines.append(f'    # Xconstr: CSETHI a0, a0, {rc.hi}  (1 instruction)')

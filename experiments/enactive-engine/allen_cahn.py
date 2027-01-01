@@ -373,7 +373,7 @@ if __name__ == "__main__":
     print("=" * 60)
 
     print("\n--- Experiment 1: Phase Separation ---")
-    r1 = run_phase_separation()
+    r1 = run_phase_separation_experiment()
 
     print("\n--- Experiment 2: Domain Wall Dynamics ---")
     r2 = run_domain_wall_experiment()

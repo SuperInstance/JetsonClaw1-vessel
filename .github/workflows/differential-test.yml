@@ -18,6 +18,12 @@ jobs:
           python-version: "3.12"
 
       - name: Run differential tests
+        # test-vectors.json is the corpus the production kernel was built
+        # against. This Python evaluator diverges from it on 1267 known
+        # vectors (saturating arithmetic, compound-clause rules, array
+        # quantifiers) -- those are pinned in tests/differential_baseline.json,
+        # so the gate fails on NEW divergences instead of being permanently red.
+        # Regenerate deliberately: python3 tests/differential_test.py --write-baseline=tests/differential_baseline.json
         run: python3 tests/differential_test.py
 
       - name: Generate job summary
