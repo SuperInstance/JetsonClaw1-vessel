@@ -198,7 +198,7 @@ def compute_sheaf_cohomology_rank(A, dependency, roots):
 def run_experiment():
     lattice_configs = {
         "A2_eisenstein": {
-            "roots": A2_ROOTS if 'A2_ROOTS' in dir() else np.array([
+            "roots": np.array([
                 [1, 0], [-0.5, np.sqrt(3)/2], [-0.5, -np.sqrt(3)/2],
                 [0.5, np.sqrt(3)/2], [0.5, -np.sqrt(3)/2], [-1, 0],
             ]),

@@ -43,12 +43,24 @@ except ImportError:
 _neural_model = None
 _neural_loaded = False
 
+# `predict_profile` is called by the request handlers below, so it must be a
+# module-level name. It used to be bound only inside get_neural_surrogate(),
+# so the handlers raised NameError instead of returning a profile. Import it
+# here; if the optional dependency is missing it stays None and the handlers
+# degrade to a 500 instead of taking the process down.
+try:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from neural_physics import predict_profile
+except Exception:  # optional dependency
+    predict_profile = None
+
 def get_neural_surrogate():
     global _neural_model, _neural_loaded
     if not _neural_loaded:
         try:
             sys.path.insert(0, os.path.dirname(__file__))
-            from neural_physics import PhysicsSurrogate, predict_profile, ModelConfig, create_synthetic_data
+            from neural_physics import PhysicsSurrogate, ModelConfig, create_synthetic_data
+            import torch
             cfg = ModelConfig()
             _neural_model = PhysicsSurrogate(cfg)
             # Load pre-trained weights if available

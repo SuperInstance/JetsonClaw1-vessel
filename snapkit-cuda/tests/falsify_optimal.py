@@ -319,7 +319,6 @@ def test_claim10():
 
 # ===== MAIN =====================================================
 def main():
-    global RESULTS
     tests = [(1,test_claim1),(2,test_claim2),(3,test_claim3),
              (4,test_claim4),(5,test_claim5),(6,test_claim6),
              (7,test_claim7),(8,test_claim8),(9,test_claim9),(10,test_claim10)]

@@ -498,7 +498,8 @@ def prediction_4_optimal_shards(trials=5):
     max_m = max(means, key=means.get) if any(means.values()) else 0
     passed = max_m == 3
 
-    print(f"\n  H^1 means: {dict(str(m): f'{v:.2f}' for m, v in sorted(means.items()))}")
+    means_fmt = {str(m): format(v, '.2f') for m, v in sorted(means.items())}
+    print(f"\n  H^1 means: {means_fmt}")
     print(f"  Max at m = {max_m}")
 
     summary = {
@@ -719,4 +720,7 @@ def run_all_tests():
     }
 
     outpath = os.path.join(os.path.dirname(__file__), "results.json")
-    with open
+    with open(outpath, "w") as f:
+        json.dump(summary, f, indent=2)
+    print(f"\n  Results written to {outpath}")
+    return summary

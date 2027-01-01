@@ -302,12 +302,12 @@ def validate_a3_tetrahedral(points_3d):
         norm = math.sqrt(sx*sx + sy*sy + sz*sz)
         if norm > 0:
             # Check that it's one of the 4 vertices
+            nx = norm * 0.5773502691896258
             is_vertex = any(
                 abs(sx - vx) < 1e-10 and abs(sy - vy) < 1e-10 and abs(sz - vz) < 1e-10
                 for vx, vy, vz in [
                     (nx, nx, nx), (nx, -nx, -nx), (-nx, nx, -nx), (-nx, -nx, nx)
                 ]
-                for nx in [norm * 0.5773502691896258]
             )
             if not is_vertex:
                 not_vertex += 1
